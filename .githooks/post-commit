@@ -1,0 +1,6 @@
+#!/bin/sh
+# Push each intentional local commit so GitHub Actions can publish a fresh build.
+branch="$(git branch --show-current)"
+if [ -n "$branch" ]; then
+  git push --set-upstream origin "$branch"
+fi
