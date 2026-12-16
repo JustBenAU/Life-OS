@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronRight,
-  CircleHelp, Inbox, LoaderCircle, Mail, RefreshCw, Search, Settings, ShieldCheck,
-  Sparkles, Unplug, UserRound, X,
+  ArrowLeft, ArrowRight, BarChart3, CalendarDays, Check, CheckCircle2,
+  CheckSquare2, ChevronDown, ChevronRight, CircleHelp, FileText, Home, Inbox,
+  LoaderCircle, Mail, RefreshCw, Search, Settings, ShieldCheck, Sparkles,
+  Target, Unplug, X,
 } from 'lucide-react';
 import type { EmailAccount, EmailMessage, OAuthClientIds, Profile } from './data';
 
@@ -76,6 +77,7 @@ function App() {
     const text = `${message.sender} ${message.senderEmail} ${message.subject} ${message.preview} ${message.body} ${message.accountEmail}`.toLowerCase();
     return (!query || text.includes(query.toLowerCase())) && (!unreadOnly || message.unread);
   }).sort((a, b) => toTimestamp(b.receivedAt) - toTimestamp(a.receivedAt)), [messages, query, unreadOnly]);
+  const recentMessages = useMemo(() => [...messages].sort((a, b) => toTimestamp(b.receivedAt) - toTimestamp(a.receivedAt)), [messages]);
   const selectedMessage = messages.find((message) => message.id === selectedId) ?? null;
   const unreadCount = messages.filter((message) => message.unread).length;
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening';
@@ -105,7 +107,7 @@ function App() {
     try {
       const account = await invoke<EmailAccount>('connect_account', { provider });
       setAccounts((current) => [account, ...current.filter((item) => item.id !== account.id)]);
-      setPage('Unified Inbox');
+      setPage('Overview');
       const freshMessages = await invoke<EmailMessage[]>('sync_mail');
       setMessages(freshMessages);
       notify(`Connected ${account.email}`);
@@ -149,25 +151,28 @@ function App() {
   };
 
   return <div className="app-shell real-app">
-    <aside className="sidebar">
+    <aside className="sidebar compact-sidebar">
       <button className="brand" onClick={() => { setPage('Overview'); setSelectedId(null); }} aria-label="LIFE OS home">
-        <span className="brand-mark"><Sparkles size={19}/></span><span className="brand-word">life<span>os</span></span>
+        <span className="brand-mark"><Sparkles size={19}/></span>
       </button>
-      <div className="workspace-pill"><span className="avatar tiny">{profile.initials}</span><span>{profile.name}’s workspace</span></div>
-      <div className="nav-caption">YOUR WORKSPACE</div>
       <nav>
-        <button className={`nav-item ${page === 'Overview' ? 'active' : ''}`} onClick={() => { setPage('Overview'); setSelectedId(null); }}><UserRound size={17}/><span>Overview</span></button>
-        <button className={`nav-item ${page === 'Unified Inbox' ? 'active' : ''}`} onClick={() => { setPage('Unified Inbox'); setSelectedId(null); }}><Inbox size={17}/><span>Inbox</span>{unreadCount > 0 && <span className="nav-count">{unreadCount}</span>}</button>
-        <button className={`nav-item ${page === 'Connected Accounts' ? 'active' : ''}`} onClick={() => setPage('Connected Accounts')}><Unplug size={17}/><span>Connected accounts</span><span className="nav-count">{accounts.length}</span></button>
+        <button className={`nav-item ${page === 'Overview' ? 'active' : ''}`} title="Home" aria-label="Home" onClick={() => { setPage('Overview'); setSelectedId(null); }}><Home size={19}/></button>
+        <button className={`nav-item ${page === 'Unified Inbox' ? 'active' : ''}`} title="Inbox" aria-label="Inbox" onClick={() => { setPage('Unified Inbox'); setSelectedId(null); }}><Mail size={19}/>{unreadCount > 0 && <span className="nav-count">{unreadCount}</span>}</button>
+        <button className={`nav-item ${page === 'Connected Accounts' ? 'active' : ''}`} title="Connected accounts" aria-label="Connected accounts" onClick={() => setPage('Connected Accounts')}><Unplug size={19}/></button>
+        <span className="nav-rail-divider"/>
+        <button className="nav-item nav-disabled" title="Calendar — not connected" aria-label="Calendar not connected" disabled><CalendarDays size={19}/></button>
+        <button className="nav-item nav-disabled" title="Research brief — no data yet" aria-label="Research brief no data yet" disabled><FileText size={19}/></button>
+        <button className="nav-item nav-disabled" title="Focus — no tasks yet" aria-label="Focus no tasks yet" disabled><CheckSquare2 size={19}/></button>
+        <button className="nav-item nav-disabled" title="Insights — no data yet" aria-label="Insights no data yet" disabled><BarChart3 size={19}/></button>
       </nav>
       <div className="sidebar-bottom">
-        <button className={`nav-item ${page === 'Settings' ? 'active' : ''}`} onClick={() => setPage('Settings')}><Settings size={17}/><span>Settings</span></button>
-        <div className="sidebar-user"><div className="avatar">{profile.initials}</div><div className="user-text"><strong>{profile.name}</strong><span>Windows account</span></div></div>
+        <button className={`nav-item ${page === 'Settings' ? 'active' : ''}`} title="Settings" aria-label="Settings" onClick={() => setPage('Settings')}><Settings size={19}/></button>
+        <button className="rail-profile" title={`${profile.name} · Windows account`} aria-label={`${profile.name}, Windows account`} onClick={() => setPage('Settings')}><span className="avatar">{profile.initials}</span></button>
       </div>
     </aside>
 
-    <main className="main-area">
-      <header className="topbar"><div className="crumb"><span>{profile.name}</span><ChevronRight size={14}/><strong>{page}</strong></div><div className="top-actions">
+    <main className={`main-area ${page === 'Overview' ? 'dashboard-main' : ''}`}>
+      <header className={`topbar ${page === 'Overview' ? 'topbar-hidden' : ''}`}><div className="crumb"><span>{profile.name}</span><ChevronRight size={14}/><strong>{page}</strong></div><div className="top-actions">
         <div className="search-global"><Search size={15}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your mail..."/></div>
         <button className="icon-button" title="Refresh inbox" onClick={syncInbox} disabled={syncing}><RefreshCw size={16} className={syncing ? 'spin' : ''}/></button>
         <div className="top-divider"/><div className="profile-chip"><div className="avatar tiny">{profile.initials}</div><span>{profile.name}</span><ChevronDown size={13}/></div>
@@ -176,13 +181,44 @@ function App() {
       <div className="page-content real-page">
         {error && <div className="error-banner"><CircleHelp size={16}/><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
         {page === 'Overview' && <>
-          <div className="welcome-row"><div><div className="eyebrow">YOUR WINDOWS PROFILE</div><h1>{greeting}, {profile.name} <span className="wave">✦</span></h1><p>This workspace is local to your Windows account.</p></div><button className="btn-primary" onClick={() => setPage('Connected Accounts')}><Mail size={15}/> Connect email</button></div>
-          {accounts.length === 0 ? <section className="panel first-account-card"><div className="first-account-orb"><Mail size={22}/></div><div><span className="eyebrow">START WITH YOUR INBOX</span><h2>Connect an email account</h2><p>Continue in your default browser. Existing provider sessions are reused when available; first-time access needs approval.</p><div className="provider-actions"><button className="btn-primary" onClick={() => void connect('google')} disabled={connecting !== null}><span className="provider-letter google-letter">G</span>{connecting === 'google' ? 'Waiting for Google…' : 'Continue with Google'}</button><button className="btn-quiet" onClick={() => void connect('microsoft')} disabled={connecting !== null}><span className="provider-letter microsoft-letter">⊞</span>{connecting === 'microsoft' ? 'Waiting for Microsoft…' : 'Continue with Microsoft'}</button></div><button className="text-link setup-link" onClick={() => setPage('Settings')}>Set up OAuth client IDs <ArrowRight size={14}/></button></div></section>
-          : <div className="real-overview-grid"><section className="panel mail-overview"><div className="section-title"><div><h2>Recent mail</h2><span>{unreadCount} unread · {messages.length} loaded</span></div><button className="text-link" onClick={() => setPage('Unified Inbox')}>Open inbox <ArrowRight size={14}/></button></div>
-            {loading ? <div className="empty-state"><LoaderCircle className="spin" size={22}/><span>Loading inbox…</span></div> : messages.length === 0 ? <EmptyInbox onConnect={() => setPage('Connected Accounts')}/> : messages.slice(0, 6).map((mail) => <button className="overview-mail-row" key={mail.id} onClick={() => { setPage('Unified Inbox'); void markRead(mail); }}><span className={`sender-avatar ${mail.provider === 'google' ? 'violet' : 'blue'}`}>{mail.sender.slice(0,1).toUpperCase()}</span><span><b>{mail.sender || mail.senderEmail}</b><strong>{mail.subject || '(no subject)'}</strong><small>{mail.preview}</small></span><time>{formatDate(mail.receivedAt)}</time>{mail.unread && <i className="unread-dot"/>}</button>)}</section>
-            <aside className="panel inbox-status"><span className="stat-icon violet-bg"><Inbox size={18}/></span><div className="inbox-number">{unreadCount}</div><b>Unread messages</b><p>Across {accounts.length} connected {accounts.length === 1 ? 'account' : 'accounts'}.</p><button className="btn-quiet full-btn" onClick={() => setPage('Unified Inbox')}>Go to inbox <ArrowRight size={14}/></button><div className="privacy-note"><ShieldCheck size={14}/> Tokens in Windows Credential Manager. Mail stored locally.</div></aside>
-          </div>}
-          <div className="local-footer"><ShieldCheck size={14}/> Profile from Windows login <span>·</span> Email access is read-only</div>
+          <section className="dashboard-hero">
+            <div className="dashboard-hero-copy"><div className="eyebrow">YOUR DAY, AT A GLANCE</div><h1>{greeting}<span className="hero-sparkle">✦</span></h1><p>{accounts.length > 0 ? 'Your connected work, in one place.' : 'Connect your email to see your real day take shape.'}</p></div>
+            <div className="hero-orbit" aria-hidden="true"><span className="hero-orbit-line line-one"/><span className="hero-orbit-line line-two"/><span className="hero-planet"/><span className="hero-star">✦</span></div>
+            <button className="dashboard-connect" onClick={() => setPage(accounts.length ? 'Connected Accounts' : 'Settings')} title={accounts.length ? 'Manage connected accounts' : 'Set up email connection'}><span className="avatar tiny">{profile.initials}</span><span>{profile.name}</span><ChevronDown size={14}/></button>
+          </section>
+
+          <div className="dashboard-grid">
+            <section className="panel dash-card dash-email">
+              <div className="dash-card-head"><div className="dash-title"><Mail size={18}/><h2>Email <span>· Summary</span></h2></div><span className={`dash-badge ${accounts.length ? 'is-live' : ''}`}>{accounts.length ? `${unreadCount} unread` : 'Not connected'}</span></div>
+              {loading ? <div className="dash-empty"><LoaderCircle className="spin" size={21}/><span>Loading your inbox…</span></div> : messages.length > 0 ? <>
+                <div className="dash-mail-list">{recentMessages.slice(0, 3).map((mail) => <button className="dash-mail-row" key={mail.id} onClick={() => { setPage('Unified Inbox'); void markRead(mail); }}><span className={`sender-avatar ${mail.provider === 'google' ? 'violet' : 'blue'}`}>{(mail.sender || mail.senderEmail).slice(0,1).toUpperCase()}</span><span className="dash-mail-copy"><b>{mail.sender || mail.senderEmail}</b><strong>{mail.subject || '(no subject)'}</strong><small>{mail.preview}</small></span><time>{formatDate(mail.receivedAt)}</time>{mail.unread && <i className="unread-dot"/>}</button>)}</div>
+                <button className="dash-card-action" onClick={() => setPage('Unified Inbox')}>Open inbox <ArrowRight size={14}/></button>
+              </> : <div className="dash-empty dash-email-empty"><span className="dash-empty-icon"><Inbox size={19}/></span><b>{accounts.length ? 'Your inbox is clear' : 'Connect your inbox'}</b><span>{accounts.length ? 'No messages were returned by your connected mailbox.' : 'Your real messages will appear here after you connect Gmail or Outlook.'}</span>{accounts.length ? <button className="dash-card-action" onClick={() => void syncInbox()}><RefreshCw size={13} className={syncing ? 'spin' : ''}/> Refresh inbox</button> : <div className="dash-connect-actions"><button onClick={() => void connect('google')} disabled={connecting !== null}><span className="provider-letter google-letter">G</span>{connecting === 'google' ? 'Connecting…' : 'Connect Google'}</button><button onClick={() => void connect('microsoft')} disabled={connecting !== null}><span className="provider-letter microsoft-letter">⊞</span>{connecting === 'microsoft' ? 'Connecting…' : 'Connect Outlook'}</button></div>}{!accounts.length && <button className="dash-setup-link" onClick={() => setPage('Settings')}>Set up provider IDs <ArrowRight size={12}/></button>}</div>}
+            </section>
+
+            <section className="panel dash-card dash-calendar">
+              <div className="dash-card-head"><div className="dash-title"><CalendarDays size={18}/><h2>Calendar <span>· Today</span></h2></div><span className="dash-badge">Not connected</span></div>
+              <div className="dash-empty"><span className="dash-empty-icon"><CalendarDays size={19}/></span><b>No calendar data</b><span>Calendar sync isn’t available yet. This space will use your real events when it is.</span></div>
+            </section>
+
+            <section className="panel dash-card dash-brief">
+              <div className="dash-card-head"><div className="dash-title"><FileText size={18}/><h2>Research Brief</h2></div><span className="dash-badge">No brief</span></div>
+              <div className="brief-art" aria-hidden="true"><div className="brief-star">✦</div><div className="brief-moon"/><div className="brief-mountain back"/><div className="brief-mountain front"/><div className="brief-doc"><FileText size={26}/></div></div>
+              <div className="brief-empty-copy"><b>No research brief yet</b><span>There’s no research content connected to this workspace.</span></div>
+            </section>
+
+            <section className="panel dash-card dash-automations">
+              <div className="dash-card-head"><div className="dash-title"><Sparkles size={18}/><h2>Automations</h2></div><span className="dash-badge">No active automations</span></div>
+              <div className="dash-empty dash-lower-empty"><span className="dash-empty-icon"><Sparkles size={19}/></span><b>No automations set up</b><span>Email sync is available. Automated rules and scheduled actions haven’t been added yet.</span></div>
+            </section>
+
+            <section className="panel dash-card dash-focus">
+              <div className="dash-card-head"><div className="dash-title"><Target size={18}/><h2>Today’s Focus</h2></div><span className="dash-badge">No tasks</span></div>
+              <div className="focus-empty"><div className="focus-empty-list"><span><Check size={13}/></span><div><b>No focus items</b><small>Your tasks will appear here when task tracking is available.</small></div></div></div>
+              <div className="focus-score-empty"><div><b>Focus score</b><span>Will appear when there are real focus items to measure.</span></div><div className="score-placeholder">—</div></div>
+            </section>
+          </div>
+          <div className="local-footer dashboard-footer"><ShieldCheck size={14}/> Profile from Windows login <span>·</span> Email access is read-only</div>
         </>}
 
     {page === 'Unified Inbox' && <>
