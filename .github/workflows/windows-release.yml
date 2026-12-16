@@ -42,8 +42,8 @@ jobs:
         with:
           tag_name: latest
           name: Latest Windows build
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: true
           overwrite_files: true
           files: src-tauri/target/release/bundle/nsis/*-setup.exe
 
