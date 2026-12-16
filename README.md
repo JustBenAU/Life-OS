@@ -25,4 +25,4 @@ Build a Windows installer with `pnpm tauri build`. The setup executable is creat
 
 ## Updates
 
-After initial setup, each Git commit automatically pushes its branch to GitHub. A GitHub Actions workflow builds the Windows setup `.exe` and refreshes the prerelease download for pushes to `main`. Push a `v*` tag to create a versioned release.
+To automatically publish commits from a local clone, enable the included post-commit hook once with `git config core.hooksPath .githooks`. Each commit then pushes its branch to GitHub. A GitHub Actions workflow builds the Windows setup `.exe` and refreshes the latest download for pushes to `main`. Push a `v*` tag to create a versioned release.
